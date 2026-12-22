@@ -451,7 +451,11 @@ function PredictionView({
     <div className="space-y-5">
       <SectionTitle
         title="District yield prediction"
-        subtitle="Runs the exported Random Forest pipeline with its exact 15-feature schema. The selected year must exist in the study dataset; this is a historical-input estimate, not a future forecast."
+        subtitle={
+          futureResult
+            ? 'Displays a generated result from the exported Random Forest pipeline. These values are not observed yields.'
+            : 'Runs the exported Random Forest pipeline with its exact 15-feature schema. Historical values and future estimates are labelled separately.'
+        }
       />
       {futureResult ? (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
@@ -466,29 +470,29 @@ function PredictionView({
             </div>
             {futureResult.Year >= 2027 ? (
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <ValueTile
-                  label="Baseline projection"
-                  value={fmt(futureResult.Baseline_Predicted_Yield_t_ha)}
-                  unit="t/ha"
-                />
-                <ValueTile
-                  label="Dry-rainfall scenario"
-                  value={fmt(futureResult.Dry_Scenario_Predicted_Yield_t_ha)}
-                  unit="t/ha"
-                />
-                <ValueTile
-                  label="Wet-rainfall scenario"
-                  value={fmt(futureResult.Wet_Scenario_Predicted_Yield_t_ha)}
-                  unit="t/ha"
-                />
+                {[
+                  ['Baseline projection', futureResult.Baseline_Predicted_Yield_t_ha],
+                  ['Dry-rainfall scenario', futureResult.Dry_Scenario_Predicted_Yield_t_ha],
+                  ['Wet-rainfall scenario', futureResult.Wet_Scenario_Predicted_Yield_t_ha],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-lg border border-[#E5EAE2] bg-[#FAFBF9] p-4">
+                    <p className="text-[11px] text-[#707E75]">{String(label)}</p>
+                    <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#14452F]">
+                      {fmt(Number(value))} <span className="text-xs font-normal text-[#707E75]">t/ha</span>
+                    </p>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="mt-4">
-                <ValueTile
-                  label="Estimated yield"
-                  value={fmt(futureResult.Baseline_Predicted_Yield_t_ha)}
-                  unit="t/ha"
-                />
+              <div className="mt-4 rounded-lg border border-[#B9DBC5] bg-[#E8F3EC] p-5">
+                <p className="text-xs font-medium text-[#4F5D54]">Estimated yield</p>
+                <p className="mt-2 font-mono text-4xl font-semibold tabular-nums text-[#14452F]">
+                  {fmt(futureResult.Baseline_Predicted_Yield_t_ha)}
+                  <span className="ml-2 text-base font-normal text-[#707E75]">t/ha</span>
+                </p>
+                <p className="mt-2 text-xs text-[#707E75]">
+                  Not an observed yield or accuracy-tested result.
+                </p>
               </div>
             )}
           </SectionCard>

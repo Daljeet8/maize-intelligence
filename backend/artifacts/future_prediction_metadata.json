@@ -15,14 +15,14 @@
     2030
   ],
   "year_labels": {
-    "2023": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
-    "2024": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
-    "2025": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
-    "2026": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
-    "2027": "Future Yield Projection \u2013 Scenario Based",
-    "2028": "Future Yield Projection \u2013 Scenario Based",
-    "2029": "Future Yield Projection \u2013 Scenario Based",
-    "2030": "Future Yield Projection \u2013 Scenario Based"
+    "2023": "Estimated Yield – Environmental Inputs Imputed or Forecast",
+    "2024": "Estimated Yield – Environmental Inputs Imputed or Forecast",
+    "2025": "Estimated Yield – Environmental Inputs Imputed or Forecast",
+    "2026": "Estimated Yield – Environmental Inputs Imputed or Forecast",
+    "2027": "Future Yield Projection – Scenario Based",
+    "2028": "Future Yield Projection – Scenario Based",
+    "2029": "Future Yield Projection – Scenario Based",
+    "2030": "Future Yield Projection – Scenario Based"
   },
   "metrics_not_calculated": [
     "R2",
@@ -32,6 +32,6 @@
   ],
   "target_unit": "tonnes/hectare",
   "baseline_method": "Existing pipeline applied to estimated environmental features.",
-  "dry_wet_scenarios": "Seasonal rainfall \u00b10.5 district historical standard deviations with all other feature values held at baseline.",
+  "dry_wet_scenarios": "Seasonal rainfall ±0.5 district historical standard deviations with all other feature values held at baseline.",
   "actual_yields_not_available": true
 }

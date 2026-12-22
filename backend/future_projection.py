@@ -244,7 +244,7 @@ def generate():
                 "2027-2030 scenarios vary only seasonal rainfall by ±0.5 standard deviations.",
             ],
             "excluded_states": ["Punjab"],
-        }, indent=2),
+        }, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
 
@@ -279,7 +279,7 @@ def generate():
                 "with all other feature values held at baseline."
             ),
             "actual_yields_not_available": True,
-        }, indent=2),
+        }, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
 
