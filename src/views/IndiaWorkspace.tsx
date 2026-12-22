@@ -16,6 +16,7 @@ import {
   IndiaDataBundle,
   IndiaRecord,
   WorkspaceSection,
+  YieldScenario,
 } from '../types/indiaAgriculture';
 import { IndiaViews } from './IndiaViews';
 
@@ -44,6 +45,7 @@ export const IndiaWorkspace: React.FC = () => {
   const [district, setDistrict] = useState('');
   const [agriculturalYear, setAgriculturalYear] = useState('');
   const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [yieldScenario, setYieldScenario] = useState<YieldScenario | null>(null);
   const activeNavigation = NAV_ITEMS.find((item) => item.id === section) ?? NAV_ITEMS[0];
 
   const loadData = async () => {
@@ -340,6 +342,9 @@ export const IndiaWorkspace: React.FC = () => {
               districts={districts}
               years={years}
               activeRecord={activeRecord}
+              yieldScenario={yieldScenario}
+              onYieldScenarioChange={setYieldScenario}
+              onOpenEnvironment={() => setSection('environment')}
             />
           )}
         </div>
