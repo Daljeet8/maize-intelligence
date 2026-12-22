@@ -79,6 +79,28 @@ export interface IndiaDataBundle {
   overview: IndiaOverview;
   records: IndiaRecord[];
   performance: ModelPerformance;
+  future: FutureProjectionBundle;
+}
+
+export interface FutureProjection {
+  State: string;
+  District: string;
+  Year: number;
+  Agricultural_Year: string;
+  Output_Type: string;
+  Baseline_Predicted_Yield_t_ha: number;
+  Dry_Scenario_Predicted_Yield_t_ha: number;
+  Wet_Scenario_Predicted_Yield_t_ha: number;
+  Unit: 't/ha';
+  Model_Used: string;
+  Actual_Yield_Available: boolean;
+  Accuracy_Metrics_Available: boolean;
+  Training_Data_Cutoff: number;
+}
+
+export interface FutureProjectionBundle {
+  metadata: Record<string, unknown>;
+  projections: FutureProjection[];
 }
 
 export interface PredictionResult {

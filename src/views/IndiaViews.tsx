@@ -391,11 +391,24 @@ function DistrictView({ state, district, stateRecords, agriculturalYear }: India
   );
 }
 
-function PredictionView({ state, district, agriculturalYear, activeRecord }: IndiaViewsProps) {
+function PredictionView({
+  bundle,
+  state,
+  district,
+  agriculturalYear,
+  activeRecord,
+}: IndiaViewsProps) {
   const [values, setValues] = useState<PredictionInputs | null>(null);
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const futureResult =
+    bundle.future?.projections.find(
+      (row) =>
+        row.State === state &&
+        row.District === district &&
+        row.Agricultural_Year === agriculturalYear,
+    ) ?? null;
 
   useEffect(() => {
     if (!activeRecord) {
@@ -440,7 +453,74 @@ function PredictionView({ state, district, agriculturalYear, activeRecord }: Ind
         title="District yield prediction"
         subtitle="Runs the exported Random Forest pipeline with its exact 15-feature schema. The selected year must exist in the study dataset; this is a historical-input estimate, not a future forecast."
       />
-      {!activeRecord || !values ? (
+      {futureResult ? (
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
+          <SectionCard
+            title={`${district}, ${state} · ${agriculturalYear}`}
+            subtitle={futureResult.Output_Type}
+          >
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
+              <strong>Not an observed or accuracy-tested yield.</strong> Environmental features
+              are generated from the district's 2012–2022 historical mean/trend baseline.
+              No 2023–2030 actual yield labels are used to calculate R², RMSE or MAE.
+            </div>
+            {futureResult.Year >= 2027 ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <ValueTile
+                  label="Baseline projection"
+                  value={fmt(futureResult.Baseline_Predicted_Yield_t_ha)}
+                  unit="t/ha"
+                />
+                <ValueTile
+                  label="Dry-rainfall scenario"
+                  value={fmt(futureResult.Dry_Scenario_Predicted_Yield_t_ha)}
+                  unit="t/ha"
+                />
+                <ValueTile
+                  label="Wet-rainfall scenario"
+                  value={fmt(futureResult.Wet_Scenario_Predicted_Yield_t_ha)}
+                  unit="t/ha"
+                />
+              </div>
+            ) : (
+              <div className="mt-4">
+                <ValueTile
+                  label="Estimated yield"
+                  value={fmt(futureResult.Baseline_Predicted_Yield_t_ha)}
+                  unit="t/ha"
+                />
+              </div>
+            )}
+          </SectionCard>
+          <SectionCard
+            title="Estimation method"
+            subtitle="Transparent assumptions for this generated result."
+          >
+            <dl className="space-y-3 text-xs text-[#4F5D54]">
+              <div>
+                <dt className="text-[#707E75]">Historical cutoff</dt>
+                <dd className="mt-1 font-semibold text-[#18221C]">2022</dd>
+              </div>
+              <div>
+                <dt className="text-[#707E75]">Feature method</dt>
+                <dd className="mt-1 leading-relaxed">
+                  60% trailing five-year mean and 40% linear trend, clipped to the district's observed 2012–2022 range.
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#707E75]">2027–2030 rainfall scenarios</dt>
+                <dd className="mt-1 leading-relaxed">
+                  ±0.5 district historical rainfall standard deviations; all other features remain at baseline.
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#707E75]">Punjab</dt>
+                <dd className="mt-1 font-semibold text-[#18221C]">Excluded</dd>
+              </div>
+            </dl>
+          </SectionCard>
+        </div>
+      ) : !activeRecord || !values ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
           No record is available for this state, district and agricultural year combination.
         </div>

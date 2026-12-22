@@ -17,6 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field
 ARTIFACTS_DIR = Path(__file__).parent / "artifacts"
 DATASET_FILE = "final_maize_dataset.csv"
 PREDICTIONS_FILE = "best_model_predictions.csv"
+ESTIMATED_FEATURES_FILE = "estimated_environmental_features_2023_2030.csv"
+PREDICTED_YIELD_FILE = "predicted_maize_yield_2023_2030.csv"
+FUTURE_PREDICTION_METADATA_FILE = "future_prediction_metadata.json"
 EVALUATION_FILE = "model_evaluation.csv"
 METADATA_FILE = "model_metadata.json"
 MODEL_FILE = "maize_yield_pipeline.joblib"
@@ -312,6 +315,80 @@ def get_environmental_analysis() -> Dict[str, Any]:
             "values": correlations.values.tolist(),
         },
         "geographical_map_available": False,
+    }
+
+
+@app.get("/api/future-projections")
+def get_future_projections(
+    state: str | None = Query(default=None),
+    district: str | None = Query(default=None),
+    year: int | None = Query(default=None, ge=2023, le=2030),
+) -> Dict[str, Any]:
+    path = ARTIFACTS_DIR / PREDICTED_YIELD_FILE
+    if not path.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Future projections have not been generated.",
+        )
+
+    projections = pd.read_csv(path)
+    if state:
+        projections = projections[
+            projections["State"].astype(str).str.casefold().eq(state.casefold())
+        ]
+    if district:
+        projections = projections[
+            projections["District"].astype(str).str.casefold().eq(district.casefold())
+        ]
+    if year is not None:
+        projections = projections[projections["Year"].eq(year)]
+
+    metadata_path = ARTIFACTS_DIR / FUTURE_PREDICTION_METADATA_FILE
+    metadata = {}
+    if metadata_path.is_file():
+        with metadata_path.open(encoding="utf-8") as file:
+            metadata = json.load(file)
+
+    return {
+        "metadata": metadata,
+        "projections": _json_records(projections),
+    }
+
+
+@app.get("/api/estimated-environment")
+def get_estimated_environment(
+    state: str | None = Query(default=None),
+    district: str | None = Query(default=None),
+    year: int | None = Query(default=None, ge=2023, le=2030),
+) -> Dict[str, Any]:
+    path = ARTIFACTS_DIR / ESTIMATED_FEATURES_FILE
+    if not path.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Estimated environmental features have not been generated.",
+        )
+
+    estimates = pd.read_csv(path)
+    if state:
+        estimates = estimates[
+            estimates["State"].astype(str).str.casefold().eq(state.casefold())
+        ]
+    if district:
+        estimates = estimates[
+            estimates["District"].astype(str).str.casefold().eq(district.casefold())
+        ]
+    if year is not None:
+        estimates = estimates[estimates["Year"].eq(year)]
+
+    metadata_path = ARTIFACTS_DIR / "environmental_estimation_metadata.json"
+    metadata = {}
+    if metadata_path.is_file():
+        with metadata_path.open(encoding="utf-8") as file:
+            metadata = json.load(file)
+
+    return {
+        "metadata": metadata,
+        "features": _json_records(estimates),
     }
 
 

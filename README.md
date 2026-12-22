@@ -51,5 +51,29 @@ The supplied exports do not contain a separate chronological
 GeoJSON. The UI explicitly identifies these limitations and does not invent
 map boundaries or chronological metrics.
 
+## Generate 2023–2030 non-Punjab estimates
+
+The supplied historical dataset ends in 2022 and contains no Punjab records.
+To generate transparent estimates for 2023–2030 across the existing 299 India
+districts, run:
+
+```powershell
+cd backend
+py -3.10 future_projection.py
+```
+
+This preserves the existing Random Forest pipeline and does not retrain it.
+The script records the district-specific historical mean/trend method and
+creates:
+
+- `backend/artifacts/estimated_environmental_features_2023_2030.csv`
+- `backend/artifacts/predicted_maize_yield_2023_2030.csv`
+- `backend/artifacts/environmental_estimation_metadata.json`
+- `backend/artifacts/future_prediction_metadata.json`
+
+2023–2026 rows are environmental-input estimates. 2027–2030 rows are
+scenario-based projections. They are not observed yields and no R², RMSE or MAE
+values are calculated for them.
+
 For detailed API and artifact notes, see
 [`backend/COLAB_EXPORT_GUIDE.md`](./backend/COLAB_EXPORT_GUIDE.md).

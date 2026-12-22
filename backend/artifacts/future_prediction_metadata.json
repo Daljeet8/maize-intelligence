@@ -1,0 +1,37 @@
+{
+  "status": "Future estimates; not accuracy-tested",
+  "scope": "Existing 10-state India dataset; Punjab excluded",
+  "pipeline_preserved": true,
+  "model": "Random Forest",
+  "training_or_historical_cutoff": 2022,
+  "generated_years": [
+    2023,
+    2024,
+    2025,
+    2026,
+    2027,
+    2028,
+    2029,
+    2030
+  ],
+  "year_labels": {
+    "2023": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
+    "2024": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
+    "2025": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
+    "2026": "Estimated Yield \u2013 Environmental Inputs Imputed or Forecast",
+    "2027": "Future Yield Projection \u2013 Scenario Based",
+    "2028": "Future Yield Projection \u2013 Scenario Based",
+    "2029": "Future Yield Projection \u2013 Scenario Based",
+    "2030": "Future Yield Projection \u2013 Scenario Based"
+  },
+  "metrics_not_calculated": [
+    "R2",
+    "RMSE",
+    "MAE",
+    "Accuracy"
+  ],
+  "target_unit": "tonnes/hectare",
+  "baseline_method": "Existing pipeline applied to estimated environmental features.",
+  "dry_wet_scenarios": "Seasonal rainfall \u00b10.5 district historical standard deviations with all other feature values held at baseline.",
+  "actual_yields_not_available": true
+}

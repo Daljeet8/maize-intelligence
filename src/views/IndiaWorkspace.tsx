@@ -76,11 +76,21 @@ export const IndiaWorkspace: React.FC = () => {
     [stateRecords, district],
   );
   const years = useMemo(
-    () =>
-      [...new Set(districtRecords.map((record) => record.Agricultural_Year))].sort(
-        (a, b) => a.localeCompare(b),
-      ),
-    [districtRecords],
+    () => {
+      const historicalYears = districtRecords.map((record) => record.Agricultural_Year);
+      const futureYears =
+        bundle?.future?.projections
+          .filter(
+            (record) =>
+              record.State === state &&
+              record.District === district,
+          )
+          .map((record) => record.Agricultural_Year) ?? [];
+      return [...new Set([...historicalYears, ...futureYears])].sort((a, b) =>
+        a.localeCompare(b),
+      );
+    },
+    [districtRecords, bundle, state, district],
   );
   const visibleRecords = useMemo(
     () =>
