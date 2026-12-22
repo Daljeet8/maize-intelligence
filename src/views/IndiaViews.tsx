@@ -1,6 +1,13 @@
 import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Download, MapPinned, Sprout } from 'lucide-react';
-import { BarComparisonChart, LineSeries, TrendLineChart } from '../components/charts/Charts';
+import {
+  BarComparisonChart,
+  CorrelationHeatmap,
+  HistogramChart,
+  LineSeries,
+  ScatterPlotChart,
+  TrendLineChart,
+} from '../components/charts/Charts';
 import { KPICard, SectionCard } from '../components/ui/CommonUI';
 import { predictIndiaYield } from '../services/indiaApi';
 import {
@@ -310,6 +317,9 @@ function DistrictView({ state, district, stateRecords, agriculturalYear }: India
         .map((row) => ({ x: row.Year, y: row.Predicted_Yield_t_ha! })),
     },
   ];
+  const residualValues = districtRows
+    .map((row) => row.Residual_t_ha)
+    .filter((value): value is number => value !== null && Number.isFinite(value));
 
   return (
     <div className="space-y-5">
@@ -337,6 +347,38 @@ function DistrictView({ state, district, stateRecords, agriculturalYear }: India
           </div>
         </SectionCard>
       )}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <SectionCard
+          title="Residual distribution"
+          subtitle="Actual yield minus Random Forest GroupKFold estimate. Negative residual means the estimate exceeded the observed yield."
+        >
+          {residualValues.length > 0 ? (
+            <HistogramChart values={residualValues} binCount={12} />
+          ) : (
+            <p className="py-8 text-center text-xs text-[#707E75]">
+              No exported residual values are available for this district.
+            </p>
+          )}
+        </SectionCard>
+        <SectionCard
+          title="Actual vs validation estimate"
+          subtitle="Paired observed and exported validation values for the selected district."
+        >
+          <ScatterPlotChart
+            points={districtRows
+              .filter((row) => row.Predicted_Yield_t_ha !== null)
+              .map((row) => ({
+                x: row.Yield_t_ha,
+                y: row.Predicted_Yield_t_ha!,
+                district: row.District,
+                year: row.Year,
+              }))}
+            xLabel="Actual yield (t/ha)"
+            yLabel="Validation estimate (t/ha)"
+            referenceLine="diagonal"
+          />
+        </SectionCard>
+      </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <SectionCard title="Historical district yield trend" subtitle="Actual values and exported Random Forest out-of-fold estimates by agricultural-year start.">
           <TrendLineChart series={trend} yUnit="t/ha" />
@@ -538,6 +580,22 @@ function EnvironmentView({ stateRecords, activeRecord, district }: IndiaViewsPro
     feature,
     value: average((activeRecord ? [activeRecord] : districtRows).map((row) => row[feature])),
   }));
+  const heatmapFeatures = (Object.keys(WEATHER_META) as WeatherFeature[]).slice(0, 8);
+  const heatmapLabels = heatmapFeatures.map((feature) => WEATHER_META[feature].label);
+  const heatmapValues = heatmapLabels.map((_, rowIndex) =>
+    heatmapLabels.map((__, columnIndex) =>
+      pearson(
+        districtRows.map((row) => row[heatmapFeatures[rowIndex]]),
+        districtRows.map((row) => row[heatmapFeatures[columnIndex]]),
+      ) ?? 0,
+    ),
+  );
+  const rainfallPoints = districtRows.map((row) => ({
+    x: row.Rainfall_Total,
+    y: row.Yield_t_ha,
+    district: row.District,
+    year: row.Year,
+  })).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
 
   return (
     <div className="space-y-5">
@@ -567,7 +625,20 @@ function EnvironmentView({ stateRecords, activeRecord, district }: IndiaViewsPro
           <BarComparisonChart data={correlations.map((item) => ({ label: item.label, value: item.value, color: item.value >= 0 ? '#14452F' : '#C4792A' }))} orientation="horizontal" primaryName="Pearson r" valueDecimals={3} />
           {districtRows.length < 2 && <p className="mt-2 text-xs text-[#707E75]">Fewer than two historical observations are available for this district, so correlations cannot be calculated.</p>}
         </SectionCard>
+        <SectionCard title="Rainfall sensitivity" subtitle="Seasonal rainfall versus observed district maize yield. This is descriptive, not a causal or projected scenario.">
+          <ScatterPlotChart
+            points={rainfallPoints}
+            xLabel="Seasonal rainfall (mm)"
+            yLabel="Observed yield (t/ha)"
+            referenceLine="zero"
+          />
+        </SectionCard>
       </div>
+      {districtRows.length >= 2 && (
+        <SectionCard title="Environmental correlation matrix" subtitle="Pearson correlations among eight exported environmental inputs in the selected district records.">
+          <CorrelationHeatmap labels={heatmapLabels} values={heatmapValues} />
+        </SectionCard>
+      )}
       <SectionCard title="Temperature and rainfall by season" subtitle="Actual exported weather features; no measurements are interpolated.">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">

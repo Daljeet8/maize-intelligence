@@ -13,18 +13,35 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').
 );
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, init);
-  if (!response.ok) {
-    let detail = `Request failed (HTTP ${response.status})`;
-    try {
-      const body = await response.json();
-      if (body?.detail) detail = String(body.detail);
-    } catch {
-      // The response may not contain JSON.
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      let detail = `Request failed (HTTP ${response.status})`;
+      try {
+        const body = await response.json();
+        if (body?.detail) detail = String(body.detail);
+      } catch {
+        // The response may not contain JSON.
+      }
+      throw new Error(detail);
     }
-    throw new Error(detail);
+    return response.json() as Promise<T>;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('The request timed out. Verify that the FastAPI backend is running on port 8000.');
+    }
+    if (error instanceof TypeError) {
+      throw new Error(`Unable to reach the FastAPI backend at ${API_BASE}.`);
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return response.json() as Promise<T>;
 }
 
 export async function fetchIndiaData(): Promise<IndiaDataBundle> {

@@ -2,6 +2,8 @@
 
 from functools import lru_cache
 import json
+import logging
+import os
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -38,6 +40,18 @@ REQUIRED_FEATURES = [
 RECORD_KEYS = ["State", "District", "Year"]
 EVALUATION_COLUMNS = ["Model", "Observations", "R2", "RMSE_t_ha", "MAE_t_ha"]
 
+logger = logging.getLogger("maize_yield_api")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000",
+    ).split(",")
+    if origin.strip()
+]
+
 app = FastAPI(
     title="India District Maize Yield API",
     description="District-level Kharif maize yield analytics and trained-model inference.",
@@ -45,15 +59,15 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
 class PredictionInput(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False)
 
     State: str = Field(..., min_length=1, max_length=100)
     District: str = Field(..., min_length=1, max_length=100)
@@ -71,6 +85,32 @@ class PredictionInput(BaseModel):
     Wind10m_Mean: float
     Solar_Radiation_Mean: float
     Pressure_Mean: float
+
+
+@app.get("/api/health")
+def get_health() -> Dict[str, Any]:
+    try:
+        load_dataset()
+        load_metadata()
+        load_pipeline()
+        return {
+            "status": "healthy",
+            "model": "Random Forest",
+            "model_file": MODEL_FILE,
+            "dataset_file": DATASET_FILE,
+        }
+    except HTTPException as exc:
+        logger.error("Health check failed: %s", exc.detail)
+        raise HTTPException(
+            status_code=503,
+            detail=f"Service unhealthy: {exc.detail}",
+        ) from exc
+    except Exception as exc:
+        logger.exception("Unexpected health check failure")
+        raise HTTPException(
+            status_code=503,
+            detail=f"Service unhealthy: {exc}",
+        ) from exc
 
 
 def _read_required_csv(filename: str, required_columns: List[str]) -> pd.DataFrame:
@@ -319,6 +359,13 @@ def predict_yield(payload: PredictionInput) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail="Model returned a non-finite yield.")
 
     actual = float(match.iloc[0]["Yield_t_ha"])
+    logger.info(
+        "Prediction completed for %s, %s, %s: %.4f t/ha",
+        canonical_district,
+        canonical_state,
+        payload.Agricultural_Year,
+        predicted_yield,
+    )
     return {
         "state": canonical_state,
         "district": canonical_district,
