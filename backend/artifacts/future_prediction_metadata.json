@@ -1,6 +1,6 @@
 {
   "status": "Future estimates; not accuracy-tested",
-  "scope": "Existing 10-state India dataset; Punjab excluded",
+  "scope": "Existing 10-state India dataset",
   "pipeline_preserved": true,
   "model": "Random Forest",
   "training_or_historical_cutoff": 2022,

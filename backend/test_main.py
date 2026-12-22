@@ -45,7 +45,6 @@ class MaizeApiTest(unittest.TestCase):
         self.assertEqual(estimated.status_code, 200)
         body = projections.json()
         self.assertEqual(len(body["projections"]), 2392)
-        self.assertNotIn("Punjab", [row["State"] for row in body["projections"]])
         self.assertTrue(body["metadata"]["actual_yields_not_available"])
 
     def test_direct_pipeline_matches_api_result(self):

@@ -224,7 +224,7 @@ def generate():
     ENVIRONMENT_METADATA_FILE.write_text(
         json.dumps({
             "status": "Scenario and historical-estimate based",
-            "scope": "Existing 10-state India dataset; Punjab excluded",
+            "scope": "Existing 10-state India dataset",
             "historical_training_data": "2012-2022",
             "generated_years": FUTURE_YEARS,
             "features": ["State", "District", *NUMERIC_FEATURES],
@@ -243,7 +243,6 @@ def generate():
                 "Forecast values remain within observed 2012-2022 district ranges.",
                 "2027-2030 scenarios vary only seasonal rainfall by ±0.5 standard deviations.",
             ],
-            "excluded_states": ["Punjab"],
         }, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
@@ -251,7 +250,7 @@ def generate():
     PREDICTION_METADATA_FILE.write_text(
         json.dumps({
             "status": "Future estimates; not accuracy-tested",
-            "scope": "Existing 10-state India dataset; Punjab excluded",
+            "scope": "Existing 10-state India dataset",
             "pipeline_preserved": True,
             "model": "Random Forest",
             "training_or_historical_cutoff": int(dataset["Year"].max()),

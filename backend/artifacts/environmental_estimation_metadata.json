@@ -1,6 +1,6 @@
 {
   "status": "Scenario and historical-estimate based",
-  "scope": "Existing 10-state India dataset; Punjab excluded",
+  "scope": "Existing 10-state India dataset",
   "historical_training_data": "2012-2022",
   "generated_years": [
     2023,
@@ -36,8 +36,5 @@
     "Past district linear feature trends continue through 2030.",
     "Forecast values remain within observed 2012-2022 district ranges.",
     "2027-2030 scenarios vary only seasonal rainfall by ±0.5 standard deviations."
-  ],
-  "excluded_states": [
-    "Punjab"
   ]
 }

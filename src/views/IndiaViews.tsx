@@ -622,10 +622,6 @@ function PredictionView({
                   ±0.5 district historical rainfall standard deviations; all other features remain at baseline.
                 </dd>
               </div>
-              <div>
-                <dt className="text-[#707E75]">Punjab</dt>
-                <dd className="mt-1 font-semibold text-[#18221C]">Excluded</dd>
-              </div>
             </dl>
           </SectionCard>
         </div>
