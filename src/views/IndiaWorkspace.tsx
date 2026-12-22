@@ -4,12 +4,12 @@ import {
   BarChart3,
   BookOpen,
   CloudSun,
-  Database,
   Map,
   MapPinned,
   Sprout,
   TableProperties,
   Wheat,
+  X,
 } from 'lucide-react';
 import { fetchIndiaData } from '../services/indiaApi';
 import {
@@ -23,15 +23,16 @@ const NAV_ITEMS: Array<{
   id: WorkspaceSection;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  description: string;
 }> = [
-  { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-  { id: 'map', label: 'India Map', icon: Map },
-  { id: 'district', label: 'District Analysis', icon: MapPinned },
-  { id: 'prediction', label: 'Yield Prediction', icon: Sprout },
-  { id: 'environment', label: 'Environmental Analysis', icon: CloudSun },
-  { id: 'performance', label: 'Model Performance', icon: Activity },
-  { id: 'history', label: 'Historical Data', icon: TableProperties },
-  { id: 'about', label: 'About Project', icon: BookOpen },
+  { id: 'dashboard', label: 'Dashboard', icon: BarChart3, description: 'Research overview and key yield indicators' },
+  { id: 'map', label: 'India Map', icon: Map, description: 'District boundary coverage and geography' },
+  { id: 'district', label: 'District Analysis', icon: MapPinned, description: 'Observed and validation yield trends by district' },
+  { id: 'prediction', label: 'Yield Prediction', icon: Sprout, description: 'Run or view the labelled maize yield result' },
+  { id: 'environment', label: 'Environmental Analysis', icon: CloudSun, description: 'Weather variables and correlation analysis' },
+  { id: 'performance', label: 'Model Performance', icon: Activity, description: 'Cross-validation model metrics and comparison' },
+  { id: 'history', label: 'Historical Data', icon: TableProperties, description: 'Search, inspect and download district records' },
+  { id: 'about', label: 'About Project', icon: BookOpen, description: 'Research scope, methodology and limitations' },
 ];
 
 export const IndiaWorkspace: React.FC = () => {
@@ -42,6 +43,8 @@ export const IndiaWorkspace: React.FC = () => {
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
   const [agriculturalYear, setAgriculturalYear] = useState('');
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const activeNavigation = NAV_ITEMS.find((item) => item.id === section) ?? NAV_ITEMS[0];
 
   const loadData = async () => {
     setLoading(true);
@@ -62,6 +65,15 @@ export const IndiaWorkspace: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, []);
+
+  useEffect(() => {
+    if (!methodologyOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMethodologyOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [methodologyOpen]);
 
   const stateRecords = useMemo(
     () => bundle?.records.filter((record) => record.State === state) ?? [],
@@ -149,7 +161,7 @@ export const IndiaWorkspace: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F6F7F4] text-[#18221C] lg:flex">
-      <aside className="border-b border-[#DFE4DC] bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
+      <aside className="sticky top-0 z-40 border-b border-[#DFE4DC] bg-white lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div className="flex items-center gap-3 border-b border-[#DFE4DC] px-5 py-5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#14452F] text-white">
             <Wheat className="h-5 w-5" />
@@ -203,6 +215,14 @@ export const IndiaWorkspace: React.FC = () => {
                 district-level yield analysis.
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => setMethodologyOpen(true)}
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-[#CFD8CB] bg-white px-3 text-xs font-semibold text-[#14452F] transition-colors hover:bg-[#EEF1EC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14452F]"
+              aria-haspopup="dialog"
+            >
+              Methodology
+            </button>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:min-w-[520px]">
               <label className="text-[11px] font-medium text-[#4F5D54]">
                 State
@@ -247,10 +267,49 @@ export const IndiaWorkspace: React.FC = () => {
         </header>
 
         <div className="mx-auto max-w-[1500px] p-4 sm:p-6 lg:p-8">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-[#707E75]"
+          >
+            <span>Research workspace</span>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-[#304237]">{activeNavigation.label}</span>
+            {state && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span>{state}</span>
+              </>
+            )}
+            {district && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span>{district}</span>
+              </>
+            )}
+          </nav>
+          <div className="mb-5 border-l-2 border-[#6B9C7B] pl-3">
+            <p className="text-sm font-semibold text-[#18221C]">{activeNavigation.label}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#707E75]">
+              {activeNavigation.description}
+            </p>
+          </div>
           {loading && (
-            <div className="rounded-xl border border-[#DFE4DC] bg-white p-8 text-center text-sm text-[#4F5D54]">
-              <Database className="mx-auto mb-3 h-6 w-6 text-[#14452F]" />
-              Loading the finalized India dataset and model evaluation…
+            <div
+              className="grid gap-4"
+              role="status"
+              aria-live="polite"
+              aria-label="Loading finalized India dataset"
+            >
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="h-24 animate-pulse rounded-xl border border-[#DFE4DC] bg-white">
+                    <div className="m-4 h-3 w-1/2 rounded bg-[#EEF1EC]" />
+                    <div className="mx-4 h-7 w-2/3 rounded bg-[#EEF1EC]" />
+                  </div>
+                ))}
+              </div>
+              <div className="h-64 animate-pulse rounded-xl border border-[#DFE4DC] bg-white" />
+              <p className="sr-only">Loading the finalized India dataset and model evaluation.</p>
             </div>
           )}
           {error && !loading && (
@@ -289,6 +348,59 @@ export const IndiaWorkspace: React.FC = () => {
           June–October · Target: Yield_t_ha (t/ha)
         </footer>
       </main>
+      {methodologyOpen && (
+        <div className="fixed inset-0 z-[70] flex justify-end" role="presentation">
+          <button
+            type="button"
+            aria-label="Close methodology panel"
+            className="absolute inset-0 bg-[#18221C]/35"
+            onClick={() => setMethodologyOpen(false)}
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="methodology-title"
+            className="relative z-10 h-full w-full max-w-md overflow-y-auto bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#DFE4DC] pb-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#538062]">Research notes</p>
+                <h2 id="methodology-title" className="mt-1 text-lg font-semibold text-[#18221C]">Methodology</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMethodologyOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#CFD8CB] text-[#4F5D54] hover:bg-[#EEF1EC]"
+                aria-label="Close methodology panel"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-5 space-y-5 text-xs leading-relaxed text-[#4F5D54]">
+              <section>
+                <h3 className="font-semibold text-[#18221C]">Validation protocol</h3>
+                <p className="mt-1">GroupKFold by State-District. Metrics in this project describe cross-validation, not chronological future accuracy.</p>
+              </section>
+              <section>
+                <h3 className="font-semibold text-[#18221C]">Model features</h3>
+                <p className="mt-1">The preserved pipeline uses State and District plus 13 NASA POWER seasonal weather features.</p>
+              </section>
+              <section>
+                <h3 className="font-semibold text-[#18221C]">Units</h3>
+                <p className="mt-1">Yield is reported in tonnes per hectare (t/ha). Rainfall is in millimetres and temperature in degrees Celsius.</p>
+              </section>
+              <section>
+                <h3 className="font-semibold text-[#18221C]">Future estimates</h3>
+                <p className="mt-1">2023–2026 values are labelled estimates using generated environmental inputs. 2027–2030 values are scenario-based projections.</p>
+              </section>
+              <section>
+                <h3 className="font-semibold text-[#18221C]">Known limitations</h3>
+                <p className="mt-1">District weather uses reference-point extraction. The model does not represent irrigation, cultivar, sowing date, pests or management practices.</p>
+              </section>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 };
