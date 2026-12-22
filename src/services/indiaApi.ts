@@ -6,6 +6,7 @@ import {
   PredictionInputs,
   PredictionResult,
   FutureProjectionBundle,
+  FutureEnvironmentBundle,
 } from '../types/indiaAgriculture';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(
@@ -46,13 +47,14 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function fetchIndiaData(): Promise<IndiaDataBundle> {
-  const [overview, records, performance, future] = await Promise.all([
+  const [overview, records, performance, future, futureEnvironment] = await Promise.all([
     requestJson<IndiaOverview>('/api/overview'),
     requestJson<IndiaRecord[]>('/api/records'),
     requestJson<ModelPerformance>('/api/model-performance'),
     requestJson<FutureProjectionBundle>('/api/future-projections'),
+    requestJson<FutureEnvironmentBundle>('/api/estimated-environment'),
   ]);
-  return { overview, records, performance, future };
+  return { overview, records, performance, future, futureEnvironment };
 }
 
 export function predictIndiaYield(

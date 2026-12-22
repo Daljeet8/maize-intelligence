@@ -80,6 +80,20 @@ export interface IndiaDataBundle {
   records: IndiaRecord[];
   performance: ModelPerformance;
   future: FutureProjectionBundle;
+  futureEnvironment: FutureEnvironmentBundle;
+}
+
+export interface FutureEnvironmentRecord extends PredictionInputs {
+  State: string;
+  District: string;
+  Year: number;
+  Agricultural_Year: string;
+  Estimate_Type: string;
+}
+
+export interface FutureEnvironmentBundle {
+  metadata: Record<string, unknown>;
+  features: FutureEnvironmentRecord[];
 }
 
 export interface FutureProjection {

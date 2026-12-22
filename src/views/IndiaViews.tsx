@@ -631,7 +631,29 @@ function PredictionView({
         </div>
       ) : (
         <form onSubmit={submit} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
-          <SectionCard title={`${district}, ${state} · ${agriculturalYear}`} subtitle="Inputs are initialized from the selected district-year observation and may be edited before inference.">
+          <SectionCard
+            title={`${district}, ${state} · ${agriculturalYear}`}
+            subtitle="Inputs are synchronized with the Environmental Analysis page and may be edited for a what-if estimate."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  if (!activeRecord) return;
+                  setValues(Object.fromEntries(
+                    Object.keys(WEATHER_META).map((key) => [
+                      key,
+                      activeRecord[key as WeatherFeature],
+                    ]),
+                  ) as PredictionInputs);
+                  setResult(null);
+                  setError(null);
+                }}
+                className="h-8 rounded-lg border border-[#CFD8CB] bg-white px-3 text-[11px] font-semibold text-[#14452F] hover:bg-[#EEF1EC]"
+              >
+                Reset to Environmental Analysis
+              </button>
+            }
+          >
             <div className="mb-4 grid grid-cols-2 gap-3 rounded-lg bg-[#FAFBF9] p-3 text-xs">
               <span><span className="text-[#707E75]">State</span><strong className="ml-2">{state}</strong></span>
               <span><span className="text-[#707E75]">District</span><strong className="ml-2">{district}</strong></span>
@@ -645,9 +667,13 @@ function PredictionView({
                   <span className="mt-1 block font-mono text-[10px] text-[#707E75]">{feature}</span>
                   <input
                     type="number"
-                    step="any"
+                    step="0.01"
                     required
-                    value={Number.isFinite(values[feature]) ? values[feature] : ''}
+                    value={
+                      Number.isFinite(values[feature])
+                        ? Number(values[feature].toFixed(2))
+                        : ''
+                    }
                     onChange={(event) => {
                       const value = event.target.value === '' ? NaN : Number(event.target.value);
                       setValues((current) => current ? { ...current, [feature]: value } : current);
@@ -698,8 +724,24 @@ function pearson(x: number[], y: number[]): number | null {
   return xSum && ySum ? numerator / Math.sqrt(xSum * ySum) : null;
 }
 
-function EnvironmentView({ stateRecords, activeRecord, district }: IndiaViewsProps) {
+function EnvironmentView({
+  bundle,
+  state,
+  stateRecords,
+  activeRecord,
+  district,
+  agriculturalYear,
+}: IndiaViewsProps) {
   const districtRows = stateRecords.filter((row) => row.District === district);
+  const selectedFutureEnvironment =
+    Number(agriculturalYear.slice(0, 4)) >= 2023
+      ? bundle.futureEnvironment.features.find(
+          (row) =>
+            row.State === state &&
+            row.District === district &&
+            row.Agricultural_Year === agriculturalYear,
+        ) ?? null
+      : null;
   const byYear = new Map<string, IndiaRecord[]>();
   for (const row of districtRows) {
     const values = byYear.get(row.Agricultural_Year) ?? [];
@@ -763,7 +805,9 @@ function EnvironmentView({ stateRecords, activeRecord, district }: IndiaViewsPro
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const selectedValues = (Object.keys(WEATHER_META) as WeatherFeature[]).map((feature) => ({
     feature,
-    value: average((activeRecord ? [activeRecord] : districtRows).map((row) => row[feature])),
+    value: selectedFutureEnvironment
+      ? selectedFutureEnvironment[feature]
+      : average((activeRecord ? [activeRecord] : districtRows).map((row) => row[feature])),
   }));
   const heatmapFeatures = (Object.keys(WEATHER_META) as WeatherFeature[]).slice(0, 8);
   const heatmapLabels = heatmapFeatures.map((feature) => WEATHER_META[feature].label);
@@ -784,8 +828,28 @@ function EnvironmentView({ stateRecords, activeRecord, district }: IndiaViewsPro
 
   return (
     <div className="space-y-5">
-      <SectionTitle title="Environmental analysis" subtitle={`NASA POWER weather summaries for the selected district and available observations. Weather values are extracted at district reference points, not averaged over district polygons.`} />
-      <SectionCard title={`Weather inputs · ${district}`} subtitle="Values for the selected agricultural year; source variables retain their exported column names.">
+      <SectionTitle
+        title="Environmental analysis"
+        subtitle={
+          selectedFutureEnvironment
+            ? `Generated environmental inputs for ${agriculturalYear}. These values are estimates or scenarios, not observed NASA POWER measurements.`
+            : `NASA POWER weather summaries for the selected district and available observations. Weather values are extracted at district reference points, not averaged over district polygons.`
+        }
+      />
+      {selectedFutureEnvironment && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
+          <strong>{selectedFutureEnvironment.Estimate_Type}</strong>. These values originate from
+          the future environmental estimation module and are shared with the Yield Prediction page.
+        </div>
+      )}
+      <SectionCard
+        title={`Weather inputs · ${district}`}
+        subtitle={
+          selectedFutureEnvironment
+            ? `Generated feature values for ${agriculturalYear}; source variables retain their exported column names.`
+            : `Observed exported values for ${agriculturalYear}; source variables retain their exported column names.`
+        }
+      >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {selectedValues.map(({ feature, value }) => (
             <div key={feature} className="rounded-lg border border-[#E5EAE2] bg-[#FAFBF9] p-3">
