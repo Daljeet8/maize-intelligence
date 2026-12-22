@@ -1,0 +1,27 @@
+{
+    "project": "India District Kharif Maize Yield Prediction",
+    "best_model": "Random Forest",
+    "target": "Yield_t_ha",
+    "validation": "GroupKFold by State-District",
+    "features": [
+        "State",
+        "District",
+        "T2M_Mean",
+        "T2M_Max_Mean",
+        "T2M_Min_Mean",
+        "T2M_Max_Season_Max",
+        "T2M_Min_Season_Min",
+        "Dewpoint_Mean",
+        "Humidity_Mean",
+        "Rainfall_Total",
+        "Rainfall_Daily_Mean",
+        "Wind2m_Mean",
+        "Wind10m_Mean",
+        "Solar_Radiation_Mean",
+        "Pressure_Mean"
+    ],
+    "dataset_rows": 3289,
+    "dataset_columns": 25,
+    "states": 10,
+    "districts": 299
+}

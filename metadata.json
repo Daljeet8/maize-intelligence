@@ -1,0 +1,6 @@
+{
+  "name": "India District Maize Intelligence",
+  "description": "India District-Wise Kharif Maize Yield Prediction Using NASA POWER Environmental and Machine Learning Parameters",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
