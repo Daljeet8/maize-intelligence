@@ -129,3 +129,15 @@ export interface PredictionResult {
   inputs: Record<string, string | number>;
   message: string;
 }
+
+export interface YieldScenario {
+  values: PredictionInputs;
+  predictedYield: number;
+  actualYield: number | null;
+  residual: number | null;
+  state: string;
+  district: string;
+  agriculturalYear: string;
+  modelUsed: string;
+  source: 'historical-manual' | 'future-estimate';
+}

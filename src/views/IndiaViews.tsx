@@ -17,6 +17,7 @@ import {
   PredictionInputs,
   PredictionResult,
   WeatherFeature,
+  YieldScenario,
   WorkspaceSection,
 } from '../types/indiaAgriculture';
 
@@ -47,6 +48,9 @@ interface IndiaViewsProps {
   districts: string[];
   years: string[];
   activeRecord: IndiaRecord | null;
+  yieldScenario: YieldScenario | null;
+  onYieldScenarioChange: (scenario: YieldScenario) => void;
+  onOpenEnvironment: () => void;
 }
 
 function average(values: number[]): number | null {
@@ -502,6 +506,8 @@ function PredictionView({
   district,
   agriculturalYear,
   activeRecord,
+  onYieldScenarioChange,
+  onOpenEnvironment,
 }: IndiaViewsProps) {
   const [values, setValues] = useState<PredictionInputs | null>(null);
   const [result, setResult] = useState<PredictionResult | null>(null);
@@ -514,6 +520,34 @@ function PredictionView({
         row.District === district &&
         row.Agricultural_Year === agriculturalYear,
     ) ?? null;
+
+  useEffect(() => {
+    if (!futureResult) return;
+    const environment = bundle.futureEnvironment.features.find(
+      (row) =>
+        row.State === state &&
+        row.District === district &&
+        row.Agricultural_Year === agriculturalYear,
+    );
+    if (!environment) return;
+    const values = Object.fromEntries(
+      (Object.keys(WEATHER_META) as WeatherFeature[]).map((feature) => [
+        feature,
+        environment[feature],
+      ]),
+    ) as PredictionInputs;
+    onYieldScenarioChange({
+      values,
+      predictedYield: futureResult.Baseline_Predicted_Yield_t_ha,
+      actualYield: null,
+      residual: null,
+      state,
+      district,
+      agriculturalYear,
+      modelUsed: futureResult.Model_Used,
+      source: 'future-estimate',
+    });
+  }, [bundle.futureEnvironment.features, futureResult, state, district, agriculturalYear, onYieldScenarioChange]);
 
   useEffect(() => {
     if (!activeRecord) {
@@ -544,7 +578,19 @@ function PredictionView({
     setError(null);
     setResult(null);
     try {
-      setResult(await predictIndiaYield(state, district, agriculturalYear, values));
+      const prediction = await predictIndiaYield(state, district, agriculturalYear, values);
+      setResult(prediction);
+      onYieldScenarioChange({
+        values: { ...values },
+        predictedYield: prediction.predicted_yield,
+        actualYield: prediction.actual_yield,
+        residual: prediction.difference,
+        state,
+        district,
+        agriculturalYear,
+        modelUsed: prediction.model_used,
+        source: 'historical-manual',
+      });
     } catch (predictError) {
       setError(predictError instanceof Error ? predictError.message : 'Model prediction failed.');
     } finally {
@@ -604,6 +650,15 @@ function PredictionView({
           <SectionCard
             title="Estimation method"
             subtitle="Transparent assumptions for this generated result."
+            action={
+              <button
+                type="button"
+                onClick={onOpenEnvironment}
+                className="h-8 rounded-lg border border-[#CFD8CB] bg-white px-3 text-[11px] font-semibold text-[#14452F] hover:bg-[#EEF1EC]"
+              >
+                View linked environment
+              </button>
+            }
           >
             <dl className="space-y-3 text-xs text-[#4F5D54]">
               <div>
@@ -689,7 +744,21 @@ function PredictionView({
               {busy ? 'Running trained model…' : 'Predict maize yield'}
             </button>
           </SectionCard>
-          <SectionCard title="Prediction result" subtitle="Output comes directly from the loaded serialized model.">
+          <SectionCard
+            title="Prediction result"
+            subtitle="Output comes directly from the loaded serialized model."
+            action={
+              result ? (
+                <button
+                  type="button"
+                  onClick={onOpenEnvironment}
+                  className="h-8 rounded-lg border border-[#CFD8CB] bg-white px-3 text-[11px] font-semibold text-[#14452F] hover:bg-[#EEF1EC]"
+                >
+                  View linked environment
+                </button>
+              ) : undefined
+            }
+          >
             {busy ? (
               <p className="py-8 text-center text-sm text-[#4F5D54]">Waiting for model inference…</p>
             ) : result ? (
@@ -731,6 +800,7 @@ function EnvironmentView({
   activeRecord,
   district,
   agriculturalYear,
+  yieldScenario,
 }: IndiaViewsProps) {
   const districtRows = stateRecords.filter((row) => row.District === district);
   const selectedFutureEnvironment =
@@ -805,7 +875,14 @@ function EnvironmentView({
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const selectedValues = (Object.keys(WEATHER_META) as WeatherFeature[]).map((feature) => ({
     feature,
-    value: selectedFutureEnvironment
+    value: (
+      yieldScenario &&
+      yieldScenario.state === state &&
+      yieldScenario.district === district &&
+      yieldScenario.agriculturalYear === agriculturalYear
+    )
+      ? yieldScenario.values[feature]
+      : selectedFutureEnvironment
       ? selectedFutureEnvironment[feature]
       : average((activeRecord ? [activeRecord] : districtRows).map((row) => row[feature])),
   }));
@@ -842,6 +919,63 @@ function EnvironmentView({
           the future environmental estimation module and are shared with the Yield Prediction page.
         </div>
       )}
+      {yieldScenario &&
+        yieldScenario.state === state &&
+        yieldScenario.district === district &&
+        yieldScenario.agriculturalYear === agriculturalYear && (
+          <SectionCard
+            title={`Linked yield scenario · ${agriculturalYear}`}
+            subtitle={`The exact environmental inputs submitted or generated on Yield Prediction are shown below. Model: ${yieldScenario.modelUsed}.`}
+          >
+            <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {bundle.performance.models
+                .filter((model) => model.model === yieldScenario.modelUsed)
+                .map((model) => (
+                  <React.Fragment key={model.model}>
+                    <ValueTile label="Project R²" value={model.r2.toFixed(4)} />
+                    <ValueTile label="Project RMSE" value={`${model.rmse.toFixed(4)} t/ha`} />
+                    <ValueTile label="Project MAE" value={`${model.mae.toFixed(4)} t/ha`} />
+                    <ValueTile label="Validation observations" value={model.n_observations.toLocaleString('en-IN')} />
+                  </React.Fragment>
+                ))}
+            </div>
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+              <div className="grid grid-cols-2 gap-3">
+                <ValueTile
+                  label={yieldScenario.source === 'future-estimate' ? 'Scenario prediction' : 'Predicted yield'}
+                  value={fmt(yieldScenario.predictedYield)}
+                  unit="t/ha"
+                />
+                <ValueTile
+                  label="Observed yield"
+                  value={fmt(yieldScenario.actualYield)}
+                  unit="t/ha"
+                />
+                <ValueTile
+                  label="Predicted − observed"
+                  value={fmt(yieldScenario.residual)}
+                  unit="t/ha"
+                />
+                <ValueTile
+                  label="Actual value status"
+                  value={yieldScenario.actualYield === null ? 'Not available' : 'Available'}
+                />
+              </div>
+              <BarComparisonChart
+                data={[
+                  ...(yieldScenario.actualYield === null
+                    ? []
+                    : [{ label: 'Observed', value: yieldScenario.actualYield, color: '#14452F' }]),
+                  { label: 'Linked prediction', value: yieldScenario.predictedYield, color: '#C4792A' },
+                ]}
+                unit="t/ha"
+                orientation="vertical"
+                primaryName="Yield"
+                valueDecimals={3}
+              />
+            </div>
+          </SectionCard>
+        )}
       <SectionCard
         title={`Weather inputs · ${district}`}
         subtitle={
