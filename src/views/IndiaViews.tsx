@@ -220,24 +220,106 @@ function MapView({ bundle, state }: IndiaViewsProps) {
   const summary = stateSummary(bundle.records);
   const selected = bundle.records.filter((row) => row.State === state);
   const districts = [...new Set(selected.map((row) => row.District))].sort();
+  const [geoFeatures, setGeoFeatures] = useState<Array<{
+    properties: { name: string; geo_name: string };
+    geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: number[][][] | number[][][][] };
+  }>>([]);
+  const [geoError, setGeoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/india_district_boundaries.geojson')
+      .then((response) => {
+        if (!response.ok) throw new Error(`Boundary asset returned HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((collection: {
+        features: Array<{
+          properties: { name: string; geo_name: string };
+          geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: number[][][] | number[][][][] };
+        }>;
+      }) => {
+        if (!cancelled) setGeoFeatures(collection.features);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setGeoError(error instanceof Error ? error.message : 'Unable to load district boundaries.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const normalizeDistrictName = (value: string) =>
+    value
+      .normalize('NFKD')
+      .replace(/[^\w\s]/g, '')
+      .replace(/[^a-zA-Z]/g, '')
+      .toLowerCase();
+  const selectedDistrictNames = new Set(districts.map(normalizeDistrictName));
+
+  const projectPoint = (longitude: number, latitude: number) => {
+    const x = ((longitude - 68) / (98 - 68)) * 760;
+    const y = ((37 - latitude) / (37 - 6)) * 620;
+    return [x, y] as const;
+  };
+  const polygonPaths = geoFeatures.flatMap((feature) => {
+    const polygons =
+      feature.geometry.type === 'MultiPolygon'
+        ? (feature.geometry.coordinates as number[][][][])
+        : [(feature.geometry.coordinates as number[][][])];
+    const isSelected = selectedDistrictNames.has(normalizeDistrictName(feature.properties.name));
+    return polygons.map((polygon, polygonIndex) =>
+      polygon.map((ring, ringIndex) => (
+        <polygon
+          key={`${feature.properties.name}-${polygonIndex}-${ringIndex}`}
+          points={ring.map(([longitude, latitude]) => {
+            const [x, y] = projectPoint(longitude, latitude);
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          }).join(' ')}
+          fill={isSelected ? '#69A37C' : '#EDF1EA'}
+          fillOpacity={isSelected ? 0.78 : 0.95}
+          stroke={isSelected ? '#14452F' : '#D3DBD1'}
+          strokeWidth={isSelected ? 1.2 : 0.45}
+        >
+          <title>{feature.properties.name}</title>
+        </polygon>
+      )),
+    ).flat();
+  });
   return (
     <div className="space-y-5">
       <SectionTitle
-        title="India geographic coverage"
-        subtitle="The selectors and state/district summaries below are derived from the supplied dataset."
+        title="India district boundary map"
+        subtitle={`District polygons from the supplied NWIC/KMZ boundary data. Green polygons belong to the selected state: ${state}.`}
       />
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
-        <div className="flex items-start gap-3">
-          <MapPinned className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-semibold">Boundary map not available</p>
-            <p className="mt-1 text-xs leading-relaxed">
-              No state or district GeoJSON / boundary layer was supplied. To avoid showing invented
-              geography, this page uses dataset-backed state and district summaries instead of a map.
-            </p>
-          </div>
+      {geoError ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+          <p className="font-semibold">Boundary map could not be loaded</p>
+          <p className="mt-1 text-xs">{geoError}</p>
         </div>
-      </div>
+      ) : (
+        <SectionCard
+          title={`${state} district boundaries`}
+          subtitle={`${districts.length} dataset districts highlighted · ${geoFeatures.length} matching boundary polygons loaded`}
+        >
+          {geoFeatures.length === 0 ? (
+            <p className="py-10 text-center text-xs text-[#707E75]">Loading district boundaries…</p>
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-[#DFE4DC] bg-[#F8FAF7]">
+              <svg
+                viewBox="0 0 760 620"
+                role="img"
+                aria-label={`District boundary map with ${state} districts highlighted`}
+                className="h-auto max-h-[620px] w-full"
+              >
+                {polygonPaths}
+              </svg>
+            </div>
+          )}
+        </SectionCard>
+      )}
       <SectionCard
         title={`${state} · available districts`}
         subtitle={`${districts.length} districts and ${selected.length.toLocaleString('en-IN')} district-year records in the finalized data.`}
