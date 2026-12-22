@@ -117,10 +117,13 @@ export const IndiaWorkspace: React.FC = () => {
   }, [districts, district]);
 
   useEffect(() => {
-    if (years.length > 0 && !years.includes(agriculturalYear)) {
-      setAgriculturalYear(years[years.length - 1]);
+    if (agriculturalYear === '' && districtRecords.length > 0) {
+      const latestHistoricalYear = [...new Set(
+        districtRecords.map((record) => record.Agricultural_Year),
+      )].sort((a, b) => a.localeCompare(b)).at(-1);
+      if (latestHistoricalYear) setAgriculturalYear(latestHistoricalYear);
     }
-  }, [years, agriculturalYear]);
+  }, [districtRecords, agriculturalYear]);
 
   const handleStateChange = (nextState: string) => {
     const nextDistricts = [

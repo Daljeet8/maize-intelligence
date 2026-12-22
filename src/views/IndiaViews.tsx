@@ -96,9 +96,21 @@ function DashboardView({
 }: IndiaViewsProps) {
   const districtRecords = stateRecords.filter((row) => row.District === district);
   const historicalMean = average(districtRecords.map((row) => row.Yield_t_ha));
-  const stateSummaries = stateSummary(
-    bundle.records.filter((row) => row.Agricultural_Year === agriculturalYear),
+  const hasSelectedHistoricalYear = bundle.records.some(
+    (row) => row.Agricultural_Year === agriculturalYear,
   );
+  const latestHistoricalYear = bundle.records
+    .map((row) => row.Agricultural_Year)
+    .sort((a, b) => a.localeCompare(b))
+    .filter((value, index, values) => values.indexOf(value) === index)
+    .at(-1);
+  const summaryYear = hasSelectedHistoricalYear
+    ? agriculturalYear
+    : latestHistoricalYear ?? '';
+  const summaryRecords = bundle.records.filter(
+    (row) => row.Agricultural_Year === summaryYear,
+  );
+  const stateSummaries = stateSummary(summaryRecords);
   const stateYieldBars = stateSummaries.map((item) => ({
     label: item.name,
     value: item.meanYield,
@@ -124,6 +136,8 @@ function DashboardView({
         .map((row) => ({ x: row.Year, y: row.Predicted_Yield_t_ha! })),
     },
   ];
+  const selectedYearNumber = Number(agriculturalYear.slice(0, 4));
+  const futureSelected = selectedYearNumber >= 2023;
 
   return (
     <div className="space-y-6">
@@ -131,6 +145,13 @@ function DashboardView({
         title="India-wide research overview"
         subtitle="District-year observations and validation estimates from the supplied finalized exports. Select a state, district and agricultural year above to filter the workspace."
       />
+      {futureSelected && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
+          <strong>{agriculturalYear} is a future estimate period.</strong>{' '}
+          Historical charts below remain at the latest available observed year.
+          Yield values are not observed and are not accuracy-tested.
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <KPICard title="States covered" value={bundle.overview.total_states} subtitle="Available in dataset" />
         <KPICard title="Districts covered" value={bundle.overview.total_districts} subtitle="Unique state–district pairs" />
@@ -198,7 +219,9 @@ function DashboardView({
         </SectionCard>
       </div>
       <p className="text-xs text-[#707E75]">
-        Current filter: {state} · {district} · {records.length} record(s) · {districts.length} districts available in this state.
+        Current filter: {state} · {district} · {futureSelected
+          ? 'future period; no historical record for this year'
+          : `${records.length} historical record(s)`} · {districts.length} districts available in this state.
       </p>
     </div>
   );
